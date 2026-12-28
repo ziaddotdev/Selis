@@ -1,0 +1,6 @@
+{
+  "name": "Selis",
+  "description": "Offline Arabic-first document scanner, perspective cropper, shadow remover, OCR indexer, and PDF toolkit.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
