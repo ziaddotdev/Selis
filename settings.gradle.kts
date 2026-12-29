@@ -19,6 +19,10 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
+    // Tesseract4Android is published through JitPack only.
+    maven("https://jitpack.io") {
+      content { includeGroupByRegex("cz\\.adaptech.*") }
+    }
   }
 }
 

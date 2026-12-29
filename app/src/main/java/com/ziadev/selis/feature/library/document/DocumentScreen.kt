@@ -61,6 +61,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -81,6 +84,7 @@ import com.ziadev.selis.core.imaging.PerspectiveWarper
 import com.ziadev.selis.core.model.OcrLang
 import com.ziadev.selis.core.model.OcrStatus
 import com.ziadev.selis.core.model.Page
+import com.ziadev.selis.core.ocr.isRtlText
 import com.ziadev.selis.core.ocr.normalizeArabic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -313,12 +317,18 @@ fun DocumentScreen(
                     Text(ocrNotice!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(Spacing.xs))
                 }
+                // Direction follows the recognised text itself, not the device locale.
+                val draftRtl = isRtlText(ocrTextDraft)
                 OutlinedTextField(
                     value = ocrTextDraft,
                     onValueChange = { ocrTextDraft = it },
                     label = { Text("النص القابل للبحث والتصدير") },
                     minLines = 5,
                     maxLines = 10,
+                    textStyle = LocalTextStyle.current.copy(
+                        textDirection = if (draftRtl) TextDirection.Rtl else TextDirection.Ltr,
+                        textAlign = if (draftRtl) TextAlign.Right else TextAlign.Left
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(Spacing.sm))

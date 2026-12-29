@@ -1,3 +1,5 @@
+import java.io.File
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -15,10 +17,12 @@ android {
     applicationId = "com.ziadev.selis"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = 2
+    versionName = "1.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // Tesseract ships native libraries per ABI; keep the two that real phones use.
+    ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     vectorDrawables { useSupportLibrary = true }
   }
 
@@ -64,6 +68,11 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+  }
+  androidResources {
+    // Keep the Tesseract models stored uncompressed: reading them by AssetFileDescriptor lets the
+    // app verify sizes without unpacking, and it avoids re-copying 12 MB on every recognition.
+    noCompress += "traineddata"
   }
   packaging {
     resources {
@@ -125,6 +134,7 @@ dependencies {
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)
   implementation(libs.pdfbox.android)
+  implementation(libs.tesseract4android)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
@@ -143,3 +153,30 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
 }
+
+// --- Bundled OCR language data ---------------------------------------------
+// One place to change the OCR models. "best" = higher accuracy, "fast" = smaller and quicker.
+// "standard" is also valid; see https://github.com/tesseract-ocr/tessdata_best and _fast.
+val tessdataModels = mapOf(
+  "ara" to "best",
+  "eng" to "fast"
+)
+val tessdataDir = file("src/main/assets/tessdata")
+
+val fetchTessdata = tasks.register("fetchTessdata") {
+  group = "build"
+  description = "Downloads the Tesseract language models declared in tessdataModels"
+  outputs.files(tessdataModels.keys.map { File(tessdataDir, "$it.traineddata") })
+  doLast {
+    tessdataDir.mkdirs()
+    tessdataModels.forEach { (lang, variant) ->
+      val dest = File(tessdataDir, "$lang.traineddata")
+      if (dest.exists() && dest.length() > 0L) return@forEach
+      val url = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_$variant/main/$lang.traineddata"
+      logger.lifecycle("fetchTessdata: downloading $url")
+      URI(url).toURL().openStream().use { input -> dest.outputStream().use { input.copyTo(it) } }
+    }
+  }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(fetchTessdata) }

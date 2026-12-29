@@ -100,6 +100,8 @@ fun SessionReviewScreen(
                     onClick = {
                         scope.launch {
                             container.settingsRepository.setActiveSessionDocumentId(null)
+                            // Index the saved pages in the background so library search can find them.
+                            container.ocrIndexer.indexDocumentInBackground(documentId)
                             onSavedToDocument(documentId)
                         }
                     },

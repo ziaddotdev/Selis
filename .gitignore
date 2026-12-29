@@ -23,3 +23,6 @@ keystore.properties
 /keystore
 *.jks
 *.keystore
+
+# Downloaded OCR language models (fetched by the fetchTessdata Gradle task)
+app/src/main/assets/tessdata/
