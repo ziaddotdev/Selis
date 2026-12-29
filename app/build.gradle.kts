@@ -18,8 +18,8 @@ android {
     applicationId = "com.ziadev.selis"
     minSdk = 24
     targetSdk = 37
-    versionCode = 2
-    versionName = "1.1.0"
+    versionCode = 3
+    versionName = "1.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     // Tesseract ships native libraries per ABI; keep the two that real phones use.
