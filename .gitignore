@@ -26,3 +26,5 @@ keystore.properties
 
 # Downloaded OCR language models (fetched by the fetchTessdata Gradle task)
 app/src/main/assets/tessdata/
+app/src/main/assets/docquad/
+app/src/main/assets/paddleocr/

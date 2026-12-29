@@ -14,8 +14,8 @@ import com.ziadev.selis.core.data.repo.FolderRepository
 import com.ziadev.selis.core.data.repo.SearchRepository
 import com.ziadev.selis.core.data.repo.SignatureRepository
 import com.ziadev.selis.core.data.settings.SettingsRepository
-import com.ziadev.selis.core.ocr.LocalOcrEngine
 import com.ziadev.selis.core.ocr.OcrEngine
+import com.ziadev.selis.core.ocr.PaddleOcrEngine
 import com.ziadev.selis.core.ocr.OcrIndexer
 
 /** Manual Dependency Injection container — zero Hilt/Koin bloat */
@@ -39,7 +39,9 @@ class AppContainer(context: Context) {
     val searchRepository by lazy { SearchRepository(database.pageTextDao(), fileStore) }
     val signatureRepository by lazy { SignatureRepository(database.signatureDao(), fileStore) }
     val settingsRepository by lazy { SettingsRepository(appContext) }
-    val ocrEngine: OcrEngine by lazy { LocalOcrEngine(appContext) }
+    // PaddleOCR on NCNN is the only OCR engine shipped: it reads Arabic far better than the
+    // Tesseract models that used to be bundled, and it keeps the APK about 25 MB smaller.
+    val ocrEngine: OcrEngine by lazy { PaddleOcrEngine(appContext) }
     val ocrIndexer by lazy {
         OcrIndexer(ocrEngine, documentRepository, searchRepository, settingsRepository, appScope)
     }

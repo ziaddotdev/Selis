@@ -96,7 +96,7 @@ fun SettingsRootScreen(
                 )
                 LoadersListItem(
                     title = "التعرف على النص (OCR)",
-                    subtitle = "اللغة والفهرسة التلقائية واستيراد tessdata",
+                    subtitle = "اللغة والفهرسة التلقائية للنص",
                     leadingIcon = Icons.Filled.TextSnippet,
                     showChevron = true,
                     showDivider = true,
@@ -264,24 +264,6 @@ fun OcrSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ocrLang by container.settingsRepository.ocrLang.collectAsStateWithLifecycle(OcrLang.ARABIC_ENGLISH)
     val autoIndex by container.settingsRepository.autoIndexOcr.collectAsStateWithLifecycle(true)
-    var statusNote by remember { mutableStateOf<String?>(null) }
-
-    val importTrainedData = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch(Dispatchers.IO) {
-            val dest = File(container.fileStore.tessdataDir(), "ara.traineddata")
-            runCatching {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    dest.outputStream().use { output -> input.copyTo(output) }
-                }
-                statusNote = "تم حفظ ملف اللغة محليًا داخل الجهاز"
-            }.onFailure {
-                statusNote = "تعذّر استيراد ملف اللغة"
-            }
-        }
-    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -320,14 +302,6 @@ fun OcrSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                         onCheckedChange = { scope.launch { container.settingsRepository.setAutoIndexOcr(it) } }
                     )
                 }
-            }
-            SecondaryButton(
-                text = "استيراد ملف ara.traineddata محليًا",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { importTrainedData.launch(arrayOf("*/*")) }
-            )
-            if (statusNote != null) {
-                Text(statusNote!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         }
     }

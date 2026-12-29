@@ -189,7 +189,7 @@ fun CameraScreen(
                     val origFile = container.fileStore.originalFile(docId, baseIdx)
                     if (file.absolutePath != origFile.absolutePath) file.copyTo(origFile, overwrite = true)
                     val bmp = PerspectiveWarper.decodeSampled(origFile.absolutePath, 1800)
-                    val quad = bmp?.let { DocumentDetector.detect(it) }
+                    val quad = bmp?.let { DocumentDetector.detect(it, context) }
                     if (bmp != null) {
                         val thumb = FilterEngine.scaleToMaxSide(bmp, 400)
                         FilterEngine.saveJpeg(thumb, container.fileStore.thumbFile(docId, baseIdx), 75)
@@ -427,7 +427,7 @@ fun CameraScreen(
                                     if (now - lastAnalysisMs < 250L) return@setAnalyzer
                                     lastAnalysisMs = now
                                     val bmp = proxy.toBitmap()
-                                    val detected = DocumentDetector.detect(bmp)
+                                    val detected = DocumentDetector.detect(bmp, context)
                                     detectedQuad = detected
                                     if (autoCapture && detected != null) {
                                         val curr = DocumentDetector.downsampleLuma(bmp)

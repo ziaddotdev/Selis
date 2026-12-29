@@ -105,7 +105,7 @@ fun CropScreen(
             quad = if (meta.quad != null) {
                 QuadUtils.fromFlatList(meta.quad)
             } else {
-                bmp?.let { DocumentDetector.detect(it) } ?: QuadUtils.DEFAULT_QUAD
+                bmp?.let { DocumentDetector.detect(it, context) } ?: QuadUtils.DEFAULT_QUAD
             }
         }
     }
@@ -148,7 +148,7 @@ fun CropScreen(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             val b = previewBmp ?: return@SecondaryButton
-                            quad = DocumentDetector.detect(b) ?: QuadUtils.DEFAULT_QUAD
+                            quad = DocumentDetector.detect(b, context) ?: QuadUtils.DEFAULT_QUAD
                         }
                     )
                     SecondaryButton(

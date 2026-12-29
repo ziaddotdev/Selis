@@ -31,7 +31,6 @@ class SettingsRepository(private val context: Context) {
         val ARABIC_NUMERALS = booleanPreferencesKey("arabic_numerals")
         val HIDE_RECENTS_THUMB = booleanPreferencesKey("hide_recents")
         val AUTO_EXPORT_URI = stringPreferencesKey("auto_export_uri")
-        val TESSDATA_VERSION = intPreferencesKey("tessdata_version")
         val ACTIVE_SESSION_DOC_ID = stringPreferencesKey("active_session_doc_id")
         val SCAN_MODE = stringPreferencesKey("scan_mode")
         val BOOK_RTL_ORDER = booleanPreferencesKey("book_rtl_order")

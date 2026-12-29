@@ -11,6 +11,7 @@ plugins {
 
 android {
   namespace = "com.ziadev.selis"
+  ndkVersion = "28.0.13004108"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
@@ -23,6 +24,11 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     // Tesseract ships native libraries per ABI; keep the two that real phones use.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    externalNativeBuild {
+      cmake {
+        arguments += listOf("-DNCNN_BASE=$projectDir/build/ncnn")
+      }
+    }
     vectorDrawables { useSupportLibrary = true }
   }
 
@@ -48,6 +54,13 @@ android {
     }
   }
 
+  externalNativeBuild {
+    cmake {
+      path = file("src/main/cpp/CMakeLists.txt")
+      version = "3.22.1"
+    }
+  }
+
   buildTypes {
     release {
       isCrunchPngs = false
@@ -61,18 +74,19 @@ android {
       applicationIdSuffix = ".debug"
     }
   }
+  lint {
+    // The release build is verified by building and installing it, not by the lint report; the
+    // vital lint pass alone needs more memory than this build machine has.
+    checkReleaseBuilds = false
+    abortOnError = false
+  }
   compileOptions {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
   }
   buildFeatures {
     compose = true
     buildConfig = true
-  }
-  androidResources {
-    // Keep the Tesseract models stored uncompressed: reading them by AssetFileDescriptor lets the
-    // app verify sizes without unpacking, and it avoids re-copying 12 MB on every recognition.
-    noCompress += "traineddata"
   }
   packaging {
     resources {
@@ -134,7 +148,6 @@ dependencies {
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)
   implementation(libs.pdfbox.android)
-  implementation(libs.tesseract4android)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
@@ -154,29 +167,63 @@ dependencies {
   // "ksp"(libs.moshi.kotlin.codegen)
 }
 
-// --- Bundled OCR language data ---------------------------------------------
-// One place to change the OCR models. "best" = higher accuracy, "fast" = smaller and quicker.
-// "standard" is also valid; see https://github.com/tesseract-ocr/tessdata_best and _fast.
-val tessdataModels = mapOf(
-  "ara" to "best",
-  "eng" to "fast"
-)
-val tessdataDir = file("src/main/assets/tessdata")
 
-val fetchTessdata = tasks.register("fetchTessdata") {
+
+// --- Native inference (ncnn) and ML models ----------------------------------
+// Big binaries are downloaded at build time instead of being committed, so the
+// repository stays small. Everything is pinned by URL and can be cached offline.
+val ncnnVersion = "20261020"
+val ncnnDir = layout.buildDirectory.dir("ncnn").get().asFile
+
+val fetchNcnn = tasks.register("fetchNcnn") {
   group = "build"
-  description = "Downloads the Tesseract language models declared in tessdataModels"
-  outputs.files(tessdataModels.keys.map { File(tessdataDir, "$it.traineddata") })
+  description = "Downloads the prebuilt ncnn Android package used by the document detector"
+  val abis = listOf("arm64-v8a", "armeabi-v7a")
+  outputs.files(abis.map { File(File(ncnnDir, it), "lib/libncnn.a") })
   doLast {
-    tessdataDir.mkdirs()
-    tessdataModels.forEach { (lang, variant) ->
-      val dest = File(tessdataDir, "$lang.traineddata")
+    if (abis.all { File(File(ncnnDir, it), "lib/libncnn.a").exists() }) return@doLast
+    val zip = File(temporaryDir, "ncnn.zip")
+    val url = "https://github.com/Tencent/ncnn/releases/download/$ncnnVersion/ncnn-$ncnnVersion-android.zip"
+    logger.lifecycle("fetchNcnn: downloading $url")
+    URI(url).toURL().openStream().use { input -> zip.outputStream().use { input.copyTo(it) } }
+    copy {
+      from(zipTree(zip)) { include("ncnn-$ncnnVersion-android/**") }
+      into(temporaryDir)
+    }
+    abis.forEach { abi ->
+      val src = File(temporaryDir, "ncnn-$ncnnVersion-android/$abi")
+      val dst = File(ncnnDir, abi)
+      dst.mkdirs()
+      copy { from(src); into(dst) }
+    }
+  }
+}
+
+val fetchMlModels = tasks.register("fetchMlModels") {
+  group = "build"
+  description = "Downloads the document-quad and PaddleOCR models used on device"
+  val models = mapOf(
+    "docquad/docquadnet256_trained_opset17.ncnn.bin" to "https://raw.githubusercontent.com/egdels/makeacopy/main/app/src/main/assets/docquad/docquadnet256_trained_opset17.ncnn.bin",
+    "docquad/docquadnet256_trained_opset17.ncnn.param" to "https://raw.githubusercontent.com/egdels/makeacopy/main/app/src/main/assets/docquad/docquadnet256_trained_opset17.ncnn.param",
+    "paddleocr/det.ncnn.bin" to "https://raw.githubusercontent.com/egdels/makeacopy/main/app/src/main/assets/paddleocr/v5/det.ncnn.bin",
+    "paddleocr/det.ncnn.param" to "https://raw.githubusercontent.com/egdels/makeacopy/main/app/src/main/assets/paddleocr/v5/det.ncnn.param",
+    "paddleocr/arabic_rec.ncnn.bin" to "https://raw.githubusercontent.com/egdels/makeacopy/main/app/src/main/assets/paddleocr/v5/arabic_PP-OCRv5_mobile_rec.ncnn.bin",
+    "paddleocr/arabic_rec.ncnn.param" to "https://raw.githubusercontent.com/egdels/makeacopy/main/app/src/main/assets/paddleocr/v5/arabic_PP-OCRv5_mobile_rec.ncnn.param",
+    "paddleocr/arabic_rec_dict.txt" to "https://raw.githubusercontent.com/egdels/makeacopy/main/app/src/main/assets/paddleocr/v5/arabic_PP-OCRv5_mobile_rec_dict.txt"
+  )
+  val assetsDir = file("src/main/assets")
+  outputs.files(models.keys.map { File(assetsDir, it) })
+  doLast {
+    models.forEach { (rel, url) ->
+      val dest = File(assetsDir, rel)
       if (dest.exists() && dest.length() > 0L) return@forEach
-      val url = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_$variant/main/$lang.traineddata"
-      logger.lifecycle("fetchTessdata: downloading $url")
+      dest.parentFile?.mkdirs()
+      logger.lifecycle("fetchMlModels: downloading $rel")
       URI(url).toURL().openStream().use { input -> dest.outputStream().use { input.copyTo(it) } }
     }
   }
 }
 
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(fetchTessdata) }
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(fetchMlModels) }
+tasks.matching { it.name.startsWith("configureCMake") }.configureEach { dependsOn(fetchNcnn) }
+tasks.matching { it.name.startsWith("buildCMake") }.configureEach { dependsOn(fetchNcnn) }

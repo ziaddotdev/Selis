@@ -52,8 +52,6 @@ class FileStore(private val context: Context) {
 
     fun exportsDir(): File = File(context.filesDir, "exports").apply { mkdirs() }
 
-    fun tessdataDir(): File = File(context.filesDir, "tessdata").apply { mkdirs() }
-
     fun newDocumentId(): String = UUID.randomUUID().toString()
 
     fun newPageId(): String = UUID.randomUUID().toString()

@@ -1,6 +1,9 @@
 package com.ziadev.selis.core.imaging
 
+import android.content.Context
 import android.graphics.Bitmap
+import com.ziadev.selis.core.imaging.docquad.DocQuadDetector
+import com.ziadev.selis.core.imaging.docquad.DocQuadRunner
 import android.graphics.Color
 import com.ziadev.selis.core.model.PointF2
 import kotlin.math.abs
@@ -13,6 +16,43 @@ import kotlin.math.min
  * and Sobel edge scoring. Returns null when no reliable document boundary is visible.
  */
 object DocumentDetector {
+
+
+    // --- ML document-quad detector (DocQuadNet-256, Apache-2.0) -------------
+    // The trained model finds the sheet on real camera frames; the classical detector below stays
+    // as the fallback when the model is unavailable or returns nothing usable.
+    @Volatile
+    private var quadDetector: DocQuadDetector? = null
+
+    private fun modelDetector(context: Context): DocQuadDetector? = quadDetector ?: synchronized(this) {
+        quadDetector ?: runCatching {
+            val runner = DocQuadRunner.getInstance(context.applicationContext, DocQuadDetector.DEFAULT_MODEL_ASSET_PATH)
+            DocQuadDetector(runner).also { quadDetector = it }
+        }.getOrNull()
+    }
+
+    /**
+     * Detects the sheet with the ML model when possible, falling back to the classical detector.
+     * Returned points are normalized 0..1 in TL, TR, BR, BL order.
+     */
+    fun detect(bitmap: Bitmap, context: Context): List<PointF2>? {
+        val fromModel = runCatching { detectWithModel(bitmap, context) }.getOrNull()
+        return fromModel ?: detect(bitmap)
+    }
+
+    private fun detectWithModel(bitmap: Bitmap, context: Context): List<PointF2>? {
+        val detector = modelDetector(context) ?: return null
+        val result = detector.detect(bitmap, context)
+        if (!result.success) return null
+        val corners = result.cornersOriginalTLTRBRBL ?: return null
+        if (corners.size != 4) return null
+        val w = bitmap.width.toFloat().coerceAtLeast(1f)
+        val h = bitmap.height.toFloat().coerceAtLeast(1f)
+        val quad = corners.map { c ->
+            PointF2((c[0] / w).toFloat().coerceIn(0f, 1f), (c[1] / h).toFloat().coerceIn(0f, 1f))
+        }
+        return QuadUtils.fixSelfIntersection(quad)
+    }
 
     fun detect(bitmap: Bitmap): List<PointF2>? {
         val targetW = 120
