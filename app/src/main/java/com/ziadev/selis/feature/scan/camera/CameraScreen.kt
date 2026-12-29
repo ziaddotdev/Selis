@@ -85,7 +85,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.example.R
+import com.ziadev.selis.R
 import com.ziadev.selis.AppContainer
 import com.ziadev.selis.core.design.component.EmptyState
 import com.ziadev.selis.core.design.component.LoadersCard

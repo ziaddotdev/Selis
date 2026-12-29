@@ -1,7 +1,7 @@
 package com.ziadev.selis.core.design.component
 
 import android.content.Context
-import com.example.R
+import com.ziadev.selis.R
 import com.ziadev.selis.core.model.AppError
 
 fun AppError.toMessage(context: Context): String = when (this) {

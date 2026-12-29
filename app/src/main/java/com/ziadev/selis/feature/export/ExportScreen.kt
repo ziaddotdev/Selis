@@ -56,7 +56,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.example.R
+import com.ziadev.selis.R
 import com.ziadev.selis.AppContainer
 import com.ziadev.selis.core.design.component.LoadersCard
 import com.ziadev.selis.core.design.component.LoadersChip

@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.R
+import com.ziadev.selis.R
 import com.ziadev.selis.AppContainer
 import com.ziadev.selis.core.design.component.EmptyState
 import com.ziadev.selis.core.design.component.LoadersCard

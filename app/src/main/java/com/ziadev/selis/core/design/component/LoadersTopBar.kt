@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import com.example.R
+import com.ziadev.selis.R
 import com.ziadev.selis.core.design.theme.BrandDisplayFont
 import com.ziadev.selis.core.design.theme.Spacing
 

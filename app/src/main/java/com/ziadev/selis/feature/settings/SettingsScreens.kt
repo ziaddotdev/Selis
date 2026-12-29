@@ -37,8 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.BuildConfig
-import com.example.R
+import com.ziadev.selis.BuildConfig
+import com.ziadev.selis.R
 import com.ziadev.selis.AppContainer
 import com.ziadev.selis.core.design.component.LoadersCard
 import com.ziadev.selis.core.design.component.LoadersChip

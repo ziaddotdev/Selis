@@ -44,7 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.ziadev.selis.R
 import com.ziadev.selis.AppContainer
 import com.ziadev.selis.core.design.component.LoadersChip
 import com.ziadev.selis.core.design.component.LoadersTopBar

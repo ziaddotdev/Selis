@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/selis_icon_raw_1798496935642"
+        android:drawable="@drawable/selis_icon"
         android:gravity="center" />
 </layer-list>

@@ -1,20 +1,18 @@
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.ziadev.selis"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.selis.kxmpzq"
+    applicationId = "com.ziadev.selis"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
@@ -24,37 +22,39 @@ android {
     vectorDrawables { useSupportLibrary = true }
   }
 
-  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
-  // and updating Android apps in AI Studio.
+  // Release signing is read from env vars (KEYSTORE_PATH/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD)
+  // or a local keystore.properties file. The keystore itself is never committed.
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
-    }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+      val props = Properties().apply {
+        val f = rootProject.file("keystore.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+      }
+      val ksFile = file(
+        System.getenv("KEYSTORE_PATH")
+          ?: props.getProperty("storeFile")
+          ?: "${rootDir}/keystore/selis-release.jks"
+      )
+      if (ksFile.exists()) {
+        storeFile = ksFile
+        storePassword = System.getenv("STORE_PASSWORD") ?: props.getProperty("storePassword")
+        keyAlias = System.getenv("KEY_ALIAS") ?: props.getProperty("keyAlias") ?: "selis"
+        keyPassword = System.getenv("KEY_PASSWORD") ?: props.getProperty("keyPassword")
+      }
     }
   }
 
   buildTypes {
     release {
       isCrunchPngs = false
+      // R8 is left off: minification could not be verified on a device from this build
+      // environment, and a crash-on-launch release is worse than a larger APK.
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("release")
+      signingConfigs.getByName("release").takeIf { it.storeFile != null }?.let { signingConfig = it }
     }
     debug {
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("debugConfig")
+      applicationIdSuffix = ".debug"
     }
   }
   compileOptions {
@@ -80,16 +80,6 @@ android {
 ksp {
   arg("room.schemaLocation", "$projectDir/schemas")
 }
-
-// Configure the Secrets Gradle Plugin to use .env and .env.example files
-// to match the convention used in Web projects.
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-}
-
-googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 // Offline-only dependencies for Selis. Unused network/Firebase/Retrofit deps are commented out
 // to guarantee zero INTERNET permission and minimal APK footprint.
